@@ -1,0 +1,8 @@
+.home { max-width: 1040px; margin: 60px auto; padding: 0 28px; }
+.home h1 { font-size: 38px; margin-bottom: 12px; }
+.home p { color: #64748b; }
+.home-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; margin-top: 36px; }
+.home-card { display: flex; flex-direction: column; gap: 14px; padding: 30px; border: 1px solid #cbd5e1; border-radius: 10px; color: #1d4ed8; text-decoration: none; background: #fff; box-shadow: 0 3px 12px #0f172a0b; }
+.home-card:hover { background: #eff6ff; border-color: #93c5fd; }
+.home-card strong { font-size: 22px; }
+.home-card span { font-size: 15px; color: #475569; }

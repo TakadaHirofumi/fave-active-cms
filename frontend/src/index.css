@@ -1,0 +1,6 @@
+/* Vite初期テンプレートの中央寄せやダーク背景を使用しない */
+:root { font-family: "Segoe UI", "Yu Gothic", "Meiryo", sans-serif; color: #1f2937; background: #fff; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
