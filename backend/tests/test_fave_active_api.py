@@ -1,6 +1,5 @@
 # 推し活用CMSアプリ フェーズ1のテストコード
 import uuid
-
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -15,15 +14,12 @@ def client():
     with TestClient(app) as test_client:
         yield test_client
 
-
 # 両テーブルに共通するテストをそれぞれ実行する
 @pytest.fixture(params=["singer_band_group", "venue"])
 def resource(request):
     return request.param
 
-
 MODELS = {"singer_band_group": SingerBandGroup, "venue": Venue}
-
 
 # 正常なリクエストデータを作成する
 def make_payload(resource):
@@ -35,25 +31,21 @@ def make_payload(resource):
     return {"name": name, "address": "テスト住所", "nearest_station1": "テスト駅",
             "nearest_station2": None, "capacity": 1000}
 
-
 # DBから対象データを取得する
 def get_db_item(resource, item_id):
     with SessionLocal() as db:
         return db.get(MODELS[resource], item_id)
-
 
 # DBの全IDを取得する（不正登録の検出用）
 def get_ids(resource):
     with SessionLocal() as db:
         return set(db.scalars(select(MODELS[resource].id)).all())
 
-
 # DBの全カラムの値を取得する（不正更新の検出用）
 def snapshot(resource, item_id):
     item = get_db_item(resource, item_id)
     assert item is not None
     return {col.key: getattr(item, col.key) for col in item.__table__.columns}
-
 
 # 一覧取得APIを毎回呼び出し、IDをキーとした辞書を返す
 def get_list(client, resource):
@@ -64,7 +56,6 @@ def get_list(client, resource):
     result = {row["id"]: row for row in rows}
     assert len(result) == len(rows)
     return result
-
 
 # テスト用データの作成と終了後の削除
 @pytest.fixture
@@ -88,7 +79,6 @@ def make_item(client):
                 db.delete(item)
         db.commit()
 
-
 # 必須項目（推し順位はFAVORITEの場合に必須）
 REQUIRED = [
     ("singer_band_group", "name"),
@@ -102,7 +92,6 @@ REQUIRED = [
     ("venue", "capacity"),
 ]
 
-
 # テストケース1：必須項目を空文字にして新規作成する。
 # 期待値：422エラーになり、DBと一覧に新規データが追加されないこと。
 @pytest.mark.parametrize("resource,field", REQUIRED)
@@ -115,7 +104,6 @@ def test_empty_required_create(client, resource, field):
     assert response.status_code == 422, response.text
     assert get_ids(resource) == before
     assert get_list(client, resource) == before_list
-
 
 # テストケース2：既存データの必須項目を空文字にして編集する。
 # 期待値：422エラーになり、DBと一覧の元データが維持されること。
@@ -132,7 +120,6 @@ def test_empty_required_update(client, make_item, resource, field):
     assert snapshot(resource, item_id) == before
     assert get_list(client, resource)[item_id] == before_list
 
-
 # テストケース3：正常なデータを新規作成する。
 # 期待値：201が返り、DBと一覧に全入力項目が反映され、初期状態がDRAFTとなること。
 def test_create_reflected_in_list(client, make_item, resource):
@@ -145,7 +132,6 @@ def test_create_reflected_in_list(client, make_item, resource):
         assert row[key] == value
     assert item.status.value == row["status"] == "DRAFT"
     assert item.published_at is None and row["published_at"] is None
-
 
 # テストケース4：正常なデータを編集する。
 # 期待値：200が返り、DBと一覧に変更後の値が反映されること。
@@ -167,7 +153,6 @@ def test_update_reflected_in_list(client, make_item, resource):
     assert item.status.value == row["status"] == "DRAFT"
     assert item.published_at is None and row["published_at"] is None
 
-
 # ステータス変更後のAPI・DB・一覧を共通で確認する
 def assert_status(client, resource, item_id, status):
     response = client.patch(f"/api/{resource}/{item_id}/status", json={"status": status})
@@ -184,7 +169,6 @@ def assert_status(client, resource, item_id, status):
     else:
         assert item.published_at is None and row["published_at"] is None
 
-
 # テストケース5：DRAFT→PUBLISHED→DRAFTに変更する。
 # 期待値：公開日時が設定後に解除され、各変更がDBと一覧に反映されること。
 def test_publish_then_draft(client, make_item, resource):
@@ -192,14 +176,12 @@ def test_publish_then_draft(client, make_item, resource):
     assert_status(client, resource, item_id, "PUBLISHED")
     assert_status(client, resource, item_id, "DRAFT")
 
-
 # テストケース6：DRAFT→PUBLISHED→ARCHIVEDに変更する。
 # 期待値：公開日時が設定後に解除され、各変更がDBと一覧に反映されること。
 def test_publish_then_archived(client, make_item, resource):
     item_id = make_item(resource)
     assert_status(client, resource, item_id, "PUBLISHED")
     assert_status(client, resource, item_id, "ARCHIVED")
-
 
 # テストケース7：対象データを削除する。
 # 期待値：204が返り、DBと一覧から消え、ID指定取得が404となること。
@@ -212,7 +194,6 @@ def test_delete_removes_database_row(client, make_item, resource):
     assert get_db_item(resource, item_id) is None
     assert item_id not in get_list(client, resource)
     assert client.get(f"/api/{resource}/{item_id}").status_code == 404
-
 
 # テストケース8：推し度がFAVORITEの状態で推し順位をNULLにして保存する。
 # 期待値：作成・編集とも422となり、DBの内容が変更されないこと。
